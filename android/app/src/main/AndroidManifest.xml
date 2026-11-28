@@ -1,6 +1,8 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <!-- Release build uchun ham shart: usiz kurslar yuklanmaydi. -->
+    <uses-permission android:name="android.permission.INTERNET"/>
     <application
-        android:label="valyuta_kursi"
+        android:label="Valyuta kursi"
         android:name="${applicationName}"
         android:icon="@mipmap/ic_launcher">
         <activity

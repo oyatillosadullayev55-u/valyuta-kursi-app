@@ -1,11 +1,11 @@
 {
-    "name": "valyuta_kursi",
-    "short_name": "valyuta_kursi",
+    "name": "Valyuta kursi",
+    "short_name": "Valyuta",
     "start_url": ".",
     "display": "standalone",
     "background_color": "#0175C2",
     "theme_color": "#0175C2",
-    "description": "A new Flutter project.",
+    "description": "O'zbekiston Markaziy banki valyuta kurslari, konvertor va hamyon.",
     "orientation": "portrait-primary",
     "prefer_related_applications": false,
     "icons": [
