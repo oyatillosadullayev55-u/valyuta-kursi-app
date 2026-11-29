@@ -3,6 +3,8 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:valyuta_kursi/core/format/amount_input.dart';
 import 'package:valyuta_kursi/core/format/formatters.dart';
+import 'package:valyuta_kursi/core/motion/animated_number.dart';
+import 'package:valyuta_kursi/core/motion/motion.dart';
 import 'package:valyuta_kursi/core/theme/app_theme.dart';
 import 'package:valyuta_kursi/core/widgets/badges.dart';
 import 'package:valyuta_kursi/core/widgets/layout.dart';
@@ -23,6 +25,9 @@ class ConverterPage extends ConsumerStatefulWidget {
 
 class _ConverterPageState extends ConsumerState<ConverterPage> {
   final _amount = TextEditingController(text: '1');
+
+  /// Almashtirish tugmasi har bosilganda yarim aylanadi.
+  double _swapTurns = 0;
 
   @override
   void dispose() {
@@ -97,8 +102,16 @@ class _ConverterPageState extends ConsumerState<ConverterPage> {
               ),
               IconButton(
                 tooltip: 'Almashtirish',
-                onPressed: pair.swap,
-                icon: const Icon(Icons.swap_horiz),
+                onPressed: () {
+                  setState(() => _swapTurns += 0.5);
+                  pair.swap();
+                },
+                icon: AnimatedRotation(
+                  turns: _swapTurns,
+                  duration: Motion.of(context, Motion.medium),
+                  curve: Motion.standard,
+                  child: const Icon(Icons.swap_horiz),
+                ),
               ),
               Expanded(
                 child: _CurrencySelector(
@@ -172,7 +185,8 @@ class _ResultCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final result = formatNumber(table.convert(amount, from, to) ?? 0);
+    final converted = table.convert(amount, from, to) ?? 0;
+    final result = formatNumber(converted);
     final unit = formatNumber(table.convert(1, from, to) ?? 0);
     final onPrimary = context.colors.onPrimary;
 
@@ -182,11 +196,17 @@ class _ResultCard extends StatelessWidget {
         children: [
           Text('${formatPlain(amount)} $from ='),
           const SizedBox(height: 6),
-          FittedValue(
-            '$result $to',
-            style: context.texts.headlineLarge?.copyWith(
-              color: onPrimary,
-              fontWeight: FontWeight.bold,
+          FittedBox(
+            fit: BoxFit.scaleDown,
+            alignment: Alignment.centerLeft,
+            child: AnimatedNumber(
+              value: converted,
+              format: (v) => '${formatNumber(v)} $to',
+              duration: Motion.medium,
+              style: context.texts.headlineLarge?.copyWith(
+                color: onPrimary,
+                fontWeight: FontWeight.bold,
+              ),
             ),
           ),
           const SizedBox(height: 10),

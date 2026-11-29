@@ -60,7 +60,9 @@ class SectionTitle extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    // container: aks holda "sarlavha" belgisi ota blokka yopishib qoladi.
     return Semantics(
+      container: true,
       header: true,
       child: Text(
         text,

@@ -97,6 +97,25 @@ void main() {
   });
 
   testWidgets('konvertor natijani hisoblaydi', (tester) async {
+    final semantics = tester.ensureSemantics();
+    await pumpApp(tester);
+    await openTab(tester, 'Konvertor');
+    await tester.enterText(find.byType(TextField).last, '2');
+    await tester.pump();
+    // Raqam sanab chiqadi, ekran o'quvchiga esa darhol yakuniy qiymat.
+    expect(find.text('24 000.00 UZS'), findsNothing);
+    expect(find.bySemanticsLabel('24 000.00 UZS'), findsOneWidget);
+
+    await tester.pumpAndSettle();
+    expect(find.text('24 000.00 UZS'), findsOneWidget);
+    semantics.dispose();
+  });
+
+  testWidgets("animatsiyalar o'chirilganda natija darhol", (tester) async {
+    tester.platformDispatcher.accessibilityFeaturesTestValue =
+        const FakeAccessibilityFeatures(disableAnimations: true);
+    addTearDown(tester.platformDispatcher.clearAccessibilityFeaturesTestValue);
+
     await pumpApp(tester);
     await openTab(tester, 'Konvertor');
     await tester.enterText(find.byType(TextField).last, '2');

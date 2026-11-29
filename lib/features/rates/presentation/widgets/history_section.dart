@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:valyuta_kursi/core/error/app_exception.dart';
 import 'package:valyuta_kursi/core/format/formatters.dart';
+import 'package:valyuta_kursi/core/motion/transitions.dart';
 import 'package:valyuta_kursi/core/theme/app_theme.dart';
 import 'package:valyuta_kursi/core/widgets/charts/chart_point.dart';
 import 'package:valyuta_kursi/core/widgets/charts/line_chart.dart';
@@ -50,21 +51,28 @@ class _HistorySectionState extends ConsumerState<HistorySection> {
         const SizedBox(height: 12),
         SizedBox(
           height: 240,
-          child: history.when(
-            skipLoadingOnRefresh: false,
-            loading: () => const Center(child: CircularProgressIndicator()),
-            error: (error, _) => _ChartMessage(
-              error is AppException
-                  ? error.message
-                  : "Grafikni yuklab bo'lmadi",
-              onRetry: () => ref.invalidate(provider),
+          child: StateSwitcher(
+            stateKey: history.isLoading
+                ? 'loading'
+                : history.hasError
+                ? 'error'
+                : 'data-$_days',
+            child: history.when(
+              skipLoadingOnRefresh: false,
+              loading: () => const Center(child: CircularProgressIndicator()),
+              error: (error, _) => _ChartMessage(
+                error is AppException
+                    ? error.message
+                    : "Grafikni yuklab bo'lmadi",
+                onRetry: () => ref.invalidate(provider),
+              ),
+              data: (data) => data.length < 2
+                  ? _ChartMessage(
+                      "Grafik uchun ma'lumot topilmadi",
+                      onRetry: () => ref.invalidate(provider),
+                    )
+                  : LineChart(points: data),
             ),
-            data: (data) => data.length < 2
-                ? _ChartMessage(
-                    "Grafik uchun ma'lumot topilmadi",
-                    onRetry: () => ref.invalidate(provider),
-                  )
-                : LineChart(points: data),
           ),
         ),
         const SizedBox(height: 8),

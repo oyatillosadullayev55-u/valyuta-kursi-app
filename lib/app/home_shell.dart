@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:valyuta_kursi/app/app_info.dart';
+import 'package:valyuta_kursi/core/motion/transitions.dart';
 import 'package:valyuta_kursi/core/state/resource.dart';
 import 'package:valyuta_kursi/core/widgets/states.dart';
 import 'package:valyuta_kursi/features/alerts/application/alerts_providers.dart';
@@ -122,12 +123,17 @@ class _HomeShellState extends ConsumerState<HomeShell> {
 
     final body = Column(
       children: [
-        if (status?.isStale ?? false)
-          StatusBanner(
-            "${status!.error!.message} Saqlangan ma'lumot ko'rsatilmoqda.",
-          ),
+        RevealSwitcher(
+          child: (status?.isStale ?? false)
+              ? StatusBanner(
+                  key: const ValueKey('stale'),
+                  "${status!.error!.message} Saqlangan ma'lumot "
+                  "ko'rsatilmoqda.",
+                )
+              : null,
+        ),
         Expanded(
-          child: IndexedStack(
+          child: FadeIndexedStack(
             index: _tab.index,
             children: [
               for (final tab in HomeTab.values)

@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:valyuta_kursi/core/format/formatters.dart';
+import 'package:valyuta_kursi/core/motion/staggered_entrance.dart';
 import 'package:valyuta_kursi/core/state/resource.dart';
 import 'package:valyuta_kursi/core/theme/app_theme.dart';
 import 'package:valyuta_kursi/core/widgets/badges.dart';
@@ -39,25 +40,30 @@ class CryptoPage extends ConsumerWidget {
       builder: (context, snapshot) => ContentWidth(
         child: RefreshIndicator(
           onRefresh: refresh,
-          child: ListView.builder(
-            physics: const AlwaysScrollableScrollPhysics(),
-            padding: const EdgeInsets.only(bottom: 16),
-            itemCount: snapshot.data.length + 1,
-            itemBuilder: (context, i) {
-              if (i == 0) return _SourceNote(snapshot);
-              final coin = snapshot.data[i - 1];
-              return _CoinTile(
-                coin,
-                key: ValueKey(coin.id),
-                usdRate: usdRate,
-                onTap: () => showCoinSheet(
-                  context,
-                  coin: coin,
-                  usdRate: usdRate,
-                  updatedAt: snapshot.updatedAt,
-                ),
-              );
-            },
+          child: StaggeredEntrance(
+            child: ListView.builder(
+              physics: const AlwaysScrollableScrollPhysics(),
+              padding: const EdgeInsets.only(bottom: 16),
+              itemCount: snapshot.data.length + 1,
+              itemBuilder: (context, i) {
+                if (i == 0) return _SourceNote(snapshot);
+                final coin = snapshot.data[i - 1];
+                return StaggeredItem(
+                  key: ValueKey(coin.id),
+                  index: i - 1,
+                  child: _CoinTile(
+                    coin,
+                    usdRate: usdRate,
+                    onTap: () => showCoinSheet(
+                      context,
+                      coin: coin,
+                      usdRate: usdRate,
+                      updatedAt: snapshot.updatedAt,
+                    ),
+                  ),
+                );
+              },
+            ),
           ),
         ),
       ),
@@ -88,12 +94,7 @@ class _SourceNote extends StatelessWidget {
 }
 
 class _CoinTile extends StatelessWidget {
-  const _CoinTile(
-    this.coin, {
-    required this.usdRate,
-    required this.onTap,
-    super.key,
-  });
+  const _CoinTile(this.coin, {required this.usdRate, required this.onTap});
 
   final CryptoCoin coin;
   final double? usdRate;

@@ -1,8 +1,42 @@
 import 'package:flutter/material.dart';
 import 'package:valyuta_kursi/core/format/formatters.dart';
+import 'package:valyuta_kursi/core/motion/transitions.dart';
 import 'package:valyuta_kursi/core/theme/app_theme.dart';
 import 'package:valyuta_kursi/core/widgets/badges.dart';
 import 'package:valyuta_kursi/features/rates/domain/currency.dart';
+
+/// Ro'yxatdagi bayroq va valyuta sahifasi sarlavhasini bog'laydi.
+String flagHeroTag(String source, String code) => 'flag-$source-$code';
+
+/// Yulduzcha: bosilganda "sakrab" almashadi.
+class FavoriteButton extends StatelessWidget {
+  const FavoriteButton({
+    required this.isFavorite,
+    required this.onPressed,
+    super.key,
+    this.color,
+  });
+
+  final bool isFavorite;
+  final VoidCallback onPressed;
+  final Color? color;
+
+  @override
+  Widget build(BuildContext context) {
+    return IconButton(
+      tooltip: isFavorite
+          ? 'Sevimlilardan olib tashlash'
+          : "Sevimlilarga qo'shish",
+      onPressed: onPressed,
+      isSelected: isFavorite,
+      icon: PopSwitcher(
+        child: isFavorite
+            ? const Icon(Icons.star, key: ValueKey(true), color: Colors.amber)
+            : Icon(Icons.star_border, key: const ValueKey(false), color: color),
+      ),
+    );
+  }
+}
 
 class CurrencyTile extends StatelessWidget {
   const CurrencyTile({
@@ -27,7 +61,10 @@ class CurrencyTile extends StatelessWidget {
         padding: const EdgeInsets.fromLTRB(16, 8, 4, 8),
         child: Row(
           children: [
-            FlagCircle(currency.code),
+            Hero(
+              tag: flagHeroTag('tile', currency.code),
+              child: FlagCircle(currency.code),
+            ),
             const SizedBox(width: 12),
             Expanded(
               child: Column(
@@ -63,14 +100,10 @@ class CurrencyTile extends StatelessWidget {
                 PercentBadge(currency.changePercent),
               ],
             ),
-            IconButton(
-              tooltip: isFavorite
-                  ? 'Sevimlilardan olib tashlash'
-                  : "Sevimlilarga qo'shish",
+            FavoriteButton(
+              isFavorite: isFavorite,
               onPressed: onToggleFavorite,
-              isSelected: isFavorite,
-              icon: Icon(Icons.star_border, color: muted),
-              selectedIcon: const Icon(Icons.star, color: Colors.amber),
+              color: muted,
             ),
           ],
         ),
@@ -102,7 +135,10 @@ class FeaturedCurrencyCard extends StatelessWidget {
             children: [
               Row(
                 children: [
-                  FlagCircle(currency.code, size: 26),
+                  Hero(
+                    tag: flagHeroTag('featured', currency.code),
+                    child: FlagCircle(currency.code, size: 26),
+                  ),
                   const SizedBox(width: 6),
                   Flexible(
                     child: Text(

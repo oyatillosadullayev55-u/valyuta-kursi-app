@@ -1,3 +1,4 @@
+import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 
 /// Tanlanadigan urg'u ranglari. Tartibi saqlangan sozlama indeksiga bog'liq.
@@ -73,5 +74,17 @@ ThemeData buildTheme(Brightness brightness, Color seed) {
       shape: RoundedRectangleBorder(borderRadius: radius),
     ),
     snackBarTheme: const SnackBarThemeData(behavior: SnackBarBehavior.floating),
+    // Android: orqaga qaytish imo-ishorasini oldindan ko'rsatish;
+    // qolgan platformalarda Material 3 "fade forwards".
+    pageTransitionsTheme: const PageTransitionsTheme(
+      builders: {
+        TargetPlatform.android: PredictiveBackPageTransitionsBuilder(),
+        TargetPlatform.iOS: CupertinoPageTransitionsBuilder(),
+        TargetPlatform.macOS: CupertinoPageTransitionsBuilder(),
+        TargetPlatform.windows: FadeForwardsPageTransitionsBuilder(),
+        TargetPlatform.linux: FadeForwardsPageTransitionsBuilder(),
+        TargetPlatform.fuchsia: FadeForwardsPageTransitionsBuilder(),
+      },
+    ),
   );
 }

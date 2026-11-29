@@ -2,6 +2,7 @@ import 'dart:math' as math;
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import 'package:valyuta_kursi/core/motion/motion.dart';
 
 /// Aylana (donut) diagramma. [center] o'rtasiga qo'yiladi.
 class DonutChart extends StatelessWidget {
@@ -22,8 +23,15 @@ class DonutChart extends StatelessWidget {
   Widget build(BuildContext context) {
     return SizedBox.square(
       dimension: size,
-      child: CustomPaint(
-        painter: _DonutPainter(values, colors),
+      // Birinchi ko'rinishda soat yo'nalishida to'ladi.
+      child: TweenAnimationBuilder<double>(
+        tween: Tween(begin: 0, end: 1),
+        duration: Motion.of(context, Motion.extraLong),
+        curve: Motion.standard,
+        builder: (context, progress, child) => CustomPaint(
+          painter: _DonutPainter(values, colors, progress),
+          child: child,
+        ),
         child: Center(child: center),
       ),
     );
@@ -31,10 +39,11 @@ class DonutChart extends StatelessWidget {
 }
 
 class _DonutPainter extends CustomPainter {
-  _DonutPainter(this.values, this.colors);
+  _DonutPainter(this.values, this.colors, this.progress);
 
   final List<double> values;
   final List<Color> colors;
+  final double progress;
 
   @override
   void paint(Canvas canvas, Size size) {
@@ -45,7 +54,7 @@ class _DonutPainter extends CustomPainter {
     final rect = (Offset.zero & size).deflate(stroke / 2);
     var start = -math.pi / 2;
     for (var i = 0; i < values.length; i++) {
-      final sweep = values[i] / total * 2 * math.pi;
+      final sweep = values[i] / total * 2 * math.pi * progress;
       if (sweep <= 0) continue;
       final gap = values.length > 1 && sweep > 0.08 ? 0.04 : 0.0;
       canvas.drawArc(
@@ -64,5 +73,7 @@ class _DonutPainter extends CustomPainter {
 
   @override
   bool shouldRepaint(_DonutPainter old) =>
-      !listEquals(old.values, values) || !listEquals(old.colors, colors);
+      old.progress != progress ||
+      !listEquals(old.values, values) ||
+      !listEquals(old.colors, colors);
 }

@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:valyuta_kursi/core/format/formatters.dart';
+import 'package:valyuta_kursi/core/motion/staggered_entrance.dart';
 import 'package:valyuta_kursi/core/state/resource.dart';
 import 'package:valyuta_kursi/core/theme/app_theme.dart';
 import 'package:valyuta_kursi/core/widgets/layout.dart';
@@ -24,13 +25,15 @@ class RatesPage extends ConsumerWidget {
     return ResourceView<RateTable>(
       state: ref.watch(ratesProvider),
       onRetry: ref.read(ratesProvider.notifier).refresh,
-      builder: (context, snapshot) => ContentWidth(
-        child: Column(
-          children: [
-            _Toolbar(table: snapshot.data),
-            const _FilterChips(),
-            Expanded(child: _RatesList(snapshot: snapshot)),
-          ],
+      builder: (context, snapshot) => StaggeredEntrance(
+        child: ContentWidth(
+          child: Column(
+            children: [
+              _Toolbar(table: snapshot.data),
+              const _FilterChips(),
+              Expanded(child: _RatesList(snapshot: snapshot)),
+            ],
+          ),
         ),
       ),
     );
@@ -152,11 +155,18 @@ class _RatesList extends ConsumerWidget {
                 child: Row(
                   spacing: 8,
                   children: [
-                    for (final currency in featured)
+                    for (final (i, currency) in featured.indexed)
                       Expanded(
-                        child: FeaturedCurrencyCard(
-                          currency: currency,
-                          onTap: () => DetailPage.open(context, currency.code),
+                        child: StaggeredItem(
+                          index: i,
+                          child: FeaturedCurrencyCard(
+                            currency: currency,
+                            onTap: () => DetailPage.open(
+                              context,
+                              currency.code,
+                              heroSource: 'featured',
+                            ),
+                          ),
                         ),
                       ),
                   ],
@@ -193,13 +203,21 @@ class _RatesList extends ConsumerWidget {
             itemCount: visible.length,
             itemBuilder: (context, i) {
               final currency = visible[i];
-              return CurrencyTile(
+              return StaggeredItem(
                 key: ValueKey(currency.code),
-                currency: currency,
-                isFavorite: favorites.contains(currency.code),
-                onTap: () => DetailPage.open(context, currency.code),
-                onToggleFavorite: () =>
-                    ref.read(favoritesProvider.notifier).toggle(currency.code),
+                index: i + featured.length,
+                child: CurrencyTile(
+                  currency: currency,
+                  isFavorite: favorites.contains(currency.code),
+                  onTap: () => DetailPage.open(
+                    context,
+                    currency.code,
+                    heroSource: 'tile',
+                  ),
+                  onToggleFavorite: () => ref
+                      .read(favoritesProvider.notifier)
+                      .toggle(currency.code),
+                ),
               );
             },
           ),

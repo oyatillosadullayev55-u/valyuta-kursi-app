@@ -1,6 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:valyuta_kursi/core/format/formatters.dart';
+import 'package:valyuta_kursi/core/motion/animated_number.dart';
+import 'package:valyuta_kursi/core/motion/motion.dart';
+import 'package:valyuta_kursi/core/motion/staggered_entrance.dart';
 import 'package:valyuta_kursi/core/theme/app_theme.dart';
 import 'package:valyuta_kursi/core/widgets/badges.dart';
 import 'package:valyuta_kursi/core/widgets/charts/donut_chart.dart';
@@ -34,38 +37,55 @@ class WalletPage extends ConsumerWidget {
         final portfolio = Portfolio.evaluate(ref.watch(walletProvider), table);
         final slices = portfolio.slices();
 
+        var order = 0;
+        Widget enter(Widget child, {Key? key}) =>
+            StaggeredItem(key: key, index: order++, child: child);
+
         return ContentWidth(
-          child: ListView(
-            padding: const EdgeInsets.all(16),
-            children: [
-              _BalanceCard(portfolio: portfolio, usdRate: table.rateOf('USD')),
-              const SizedBox(height: 16),
-              FilledButton.icon(
-                onPressed: () => _add(context, ref, table),
-                icon: const Icon(Icons.add),
-                label: const Text("Valyuta qo'shish"),
-              ),
-              const SizedBox(height: 16),
-              if (portfolio.holdings.isEmpty)
-                const EmptyView(
-                  icon: Icons.account_balance_wallet_outlined,
-                  message:
-                      "Hamyon bo'sh.\nQo'lingizdagi valyutalarni qo'shing — "
-                      "umumiy qiymat va kunlik o'zgarish avtomatik "
-                      'hisoblanadi.',
+          child: StaggeredEntrance(
+            child: ListView(
+              padding: const EdgeInsets.all(16),
+              children: [
+                enter(
+                  _BalanceCard(
+                    portfolio: portfolio,
+                    usdRate: table.rateOf('USD'),
+                  ),
                 ),
-              if (slices.isNotEmpty) ...[
-                _Distribution(slices),
-                const SizedBox(height: 8),
+                const SizedBox(height: 16),
+                enter(
+                  FilledButton.icon(
+                    onPressed: () => _add(context, ref, table),
+                    icon: const Icon(Icons.add),
+                    label: const Text("Valyuta qo'shish"),
+                  ),
+                ),
+                const SizedBox(height: 16),
+                if (portfolio.holdings.isEmpty)
+                  enter(
+                    const EmptyView(
+                      icon: Icons.account_balance_wallet_outlined,
+                      message:
+                          "Hamyon bo'sh.\nQo'lingizdagi valyutalarni qo'shing — "
+                          "umumiy qiymat va kunlik o'zgarish avtomatik "
+                          'hisoblanadi.',
+                    ),
+                  ),
+                if (slices.isNotEmpty) ...[
+                  enter(_Distribution(slices)),
+                  const SizedBox(height: 8),
+                ],
+                for (final holding in portfolio.holdings)
+                  enter(
+                    key: ValueKey(holding.code),
+                    _HoldingTile(
+                      holding,
+                      onTap: () => _edit(context, ref, table, holding),
+                      onDelete: () => _remove(context, ref, holding),
+                    ),
+                  ),
               ],
-              for (final holding in portfolio.holdings)
-                _HoldingTile(
-                  holding,
-                  key: ValueKey(holding.code),
-                  onTap: () => _edit(context, ref, table, holding),
-                  onDelete: () => _remove(context, ref, holding),
-                ),
-            ],
+            ),
           ),
         );
       },
@@ -128,11 +148,18 @@ class _BalanceCard extends StatelessWidget {
         children: [
           const Text('Umumiy balans'),
           const SizedBox(height: 6),
-          FittedValue(
-            formatSom(portfolio.total, digits: 0),
-            style: context.texts.headlineMedium?.copyWith(
-              color: onPrimary,
-              fontWeight: FontWeight.bold,
+          FittedBox(
+            fit: BoxFit.scaleDown,
+            alignment: Alignment.centerLeft,
+            child: AnimatedNumber(
+              value: portfolio.total,
+              format: (v) => formatSom(v, digits: 0),
+              fromZero: true,
+              duration: Motion.extraLong,
+              style: context.texts.headlineMedium?.copyWith(
+                color: onPrimary,
+                fontWeight: FontWeight.bold,
+              ),
             ),
           ),
           if (usd != null && usd > 0)
@@ -244,7 +271,6 @@ class _HoldingTile extends StatelessWidget {
     this.holding, {
     required this.onTap,
     required this.onDelete,
-    super.key,
   });
 
   final Holding holding;

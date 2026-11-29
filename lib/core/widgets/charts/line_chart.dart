@@ -3,6 +3,7 @@ import 'dart:math' as math;
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:valyuta_kursi/core/format/formatters.dart';
+import 'package:valyuta_kursi/core/motion/motion.dart';
 import 'package:valyuta_kursi/core/theme/app_theme.dart';
 import 'package:valyuta_kursi/core/widgets/charts/chart_point.dart';
 
@@ -21,13 +22,44 @@ class LineChart extends StatefulWidget {
   State<LineChart> createState() => _LineChartState();
 }
 
-class _LineChartState extends State<LineChart> {
+class _LineChartState extends State<LineChart>
+    with SingleTickerProviderStateMixin {
   int? _selected;
+
+  /// Chiziq chapdan o'ngga "chiziladi".
+  late final _reveal = AnimationController(
+    vsync: this,
+    duration: Motion.extraLong,
+  );
+  late final _progress = _reveal.drive(CurveTween(curve: Motion.standard));
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (_reveal.isDismissed) _play();
+  }
 
   @override
   void didUpdateWidget(LineChart oldWidget) {
     super.didUpdateWidget(oldWidget);
-    if (!listEquals(oldWidget.points, widget.points)) _selected = null;
+    if (!listEquals(oldWidget.points, widget.points)) {
+      _selected = null;
+      _play();
+    }
+  }
+
+  @override
+  void dispose() {
+    _reveal.dispose();
+    super.dispose();
+  }
+
+  void _play() {
+    if (Motion.isReduced(context)) {
+      _reveal.value = 1;
+    } else {
+      _reveal.forward(from: 0);
+    }
   }
 
   void _select(double dx, double width) {
@@ -63,6 +95,7 @@ class _LineChartState extends State<LineChart> {
             child: CustomPaint(
               size: Size.infinite,
               painter: _ChartPainter(
+                progress: _progress,
                 points: points,
                 selected: _selected ?? points.length - 1,
                 dateLabel: widget.dateLabel,
@@ -82,6 +115,7 @@ class _LineChartState extends State<LineChart> {
 
 class _ChartPainter extends CustomPainter {
   _ChartPainter({
+    required this.progress,
     required this.points,
     required this.selected,
     required this.dateLabel,
@@ -90,7 +124,9 @@ class _ChartPainter extends CustomPainter {
     required this.grid,
     required this.label,
     required this.surface,
-  });
+  }) : super(repaint: progress);
+
+  final Animation<double> progress;
 
   static const side = 8.0;
   static const _top = 36.0;
@@ -144,6 +180,10 @@ class _ChartPainter extends CustomPainter {
       path.cubicTo(middle, y0, middle, y1, x1, y1);
     }
 
+    final reveal = progress.value;
+    canvas
+      ..save()
+      ..clipRect(Rect.fromLTWH(0, 0, side + width * reveal + 3, size.height));
     final area = Path.from(path)
       ..lineTo(x(count - 1), _top + height)
       ..lineTo(x(0), _top + height)
@@ -166,6 +206,7 @@ class _ChartPainter extends CustomPainter {
         ..strokeCap = StrokeCap.round
         ..strokeJoin = StrokeJoin.round,
     );
+    canvas.restore();
 
     final dateY = size.height - 18;
     _paintText(canvas, dateLabel(points.first.date), Offset(side, dateY));
@@ -176,6 +217,8 @@ class _ChartPainter extends CustomPainter {
       alignRight: true,
     );
 
+    // Tanlangan nuqta chiziq to'liq chizilgandan keyin chiqadi.
+    if (reveal < 1) return;
     final index = selected.clamp(0, count - 1);
     final point = points[index];
     final sx = x(index);

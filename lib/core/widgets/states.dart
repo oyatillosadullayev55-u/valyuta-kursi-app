@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+import 'package:valyuta_kursi/core/motion/motion.dart';
+import 'package:valyuta_kursi/core/motion/transitions.dart';
 import 'package:valyuta_kursi/core/state/resource.dart';
 import 'package:valyuta_kursi/core/theme/app_theme.dart';
 
@@ -18,16 +20,22 @@ class ResourceView<T> extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final snapshot = state.snapshot;
-    if (snapshot != null) return builder(context, snapshot);
-    if (state.isLoading) return const SkeletonList();
-    return ErrorView(
-      message: state.error?.message ?? "Ma'lumot yo'q",
-      onRetry: onRetry,
-    );
+    final (key, child) = switch (snapshot) {
+      final Snapshot<T> s => (#content, builder(context, s)),
+      null when state.isLoading => (#loading, const SkeletonList()),
+      null => (
+        #error,
+        ErrorView(
+          message: state.error?.message ?? "Ma'lumot yo'q",
+          onRetry: onRetry,
+        ),
+      ),
+    };
+    return StateSwitcher(stateKey: key, child: child);
   }
 }
 
-/// Yuklanayotganda ko'rsatiladigan "skelet" ro'yxat.
+/// Yuklanayotganda ko'rsatiladigan "skelet" ro'yxat (shimmer effekti bilan).
 class SkeletonList extends StatefulWidget {
   const SkeletonList({super.key});
 
@@ -37,37 +45,38 @@ class SkeletonList extends StatefulWidget {
 
 class _SkeletonListState extends State<SkeletonList>
     with SingleTickerProviderStateMixin {
-  late final AnimationController _pulse = AnimationController(
+  late final AnimationController _shimmer = AnimationController(
     vsync: this,
-    duration: const Duration(milliseconds: 900),
+    duration: const Duration(milliseconds: 1400),
   );
 
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
-    // "Animatsiyalarni kamaytirish" yoqilgan bo'lsa miltillamaydi.
-    if (MediaQuery.disableAnimationsOf(context)) {
-      _pulse.value = 1;
-    } else if (!_pulse.isAnimating) {
-      _pulse.repeat(reverse: true);
+    // "Animatsiyalarni kamaytirish" yoqilgan bo'lsa harakatsiz turadi.
+    if (Motion.isReduced(context)) {
+      _shimmer.stop();
+    } else if (!_shimmer.isAnimating) {
+      _shimmer.repeat();
     }
   }
 
   @override
   void dispose() {
-    _pulse.dispose();
+    _shimmer.dispose();
     super.dispose();
   }
 
   @override
   Widget build(BuildContext context) {
-    final color = context.colors.surfaceContainerHighest;
+    final base = context.colors.surfaceContainerHighest;
+    final highlight = Color.lerp(base, context.colors.surface, 0.7)!;
 
     Widget box(double width, double height, {bool circle = false}) => Container(
       width: width,
       height: height,
       decoration: BoxDecoration(
-        color: color,
+        color: Colors.white,
         shape: circle ? BoxShape.circle : BoxShape.rectangle,
         borderRadius: circle ? null : BorderRadius.circular(8),
       ),
@@ -75,8 +84,19 @@ class _SkeletonListState extends State<SkeletonList>
 
     return Semantics(
       label: 'Yuklanmoqda',
-      child: FadeTransition(
-        opacity: Tween<double>(begin: 0.45, end: 1).animate(_pulse),
+      child: AnimatedBuilder(
+        animation: _shimmer,
+        builder: (context, child) => ShaderMask(
+          blendMode: BlendMode.srcATop,
+          shaderCallback: (bounds) => LinearGradient(
+            colors: [base, highlight, base],
+            stops: const [0.35, 0.5, 0.65],
+            begin: Alignment.topLeft,
+            end: Alignment.bottomRight,
+            transform: _SlidingGradient(_shimmer.value),
+          ).createShader(bounds),
+          child: child,
+        ),
         child: ListView.builder(
           physics: const NeverScrollableScrollPhysics(),
           padding: const EdgeInsets.symmetric(vertical: 8),
@@ -105,6 +125,17 @@ class _SkeletonListState extends State<SkeletonList>
       ),
     );
   }
+}
+
+/// Gradientni chapdan o'ngga suradi; [progress] 0..1.
+class _SlidingGradient extends GradientTransform {
+  const _SlidingGradient(this.progress);
+
+  final double progress;
+
+  @override
+  Matrix4 transform(Rect bounds, {TextDirection? textDirection}) =>
+      Matrix4.translationValues(bounds.width * (progress * 2 - 1), 0, 0);
 }
 
 class ErrorView extends StatelessWidget {
