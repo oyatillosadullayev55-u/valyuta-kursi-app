@@ -12,14 +12,14 @@ class TextCache {
   String get _timeKey => '${key}_time';
 
   CachedText? read() {
-    final body = _prefs.getString(key);
-    if (body == null) return null;
-    final millis = _prefs.getInt(_timeKey);
+    final body = _prefs.get(key);
+    if (body is! String) return null;
+    final millis = _prefs.get(_timeKey);
+    // A malformed timestamp must not make an otherwise readable cache unusable.
+    final valid = millis is int && millis >= 0 && millis <= 8640000000000000;
     return (
       body: body,
-      savedAt: millis == null
-          ? null
-          : DateTime.fromMillisecondsSinceEpoch(millis),
+      savedAt: valid ? DateTime.fromMillisecondsSinceEpoch(millis) : null,
     );
   }
 

@@ -41,8 +41,16 @@ class RatesRepository {
 
   Future<void> clearCache() => _cache.clear();
 
-  RateTable _parse(String body) =>
-      RateTable(decodeJsonList(body, Currency.tryParse));
+  RateTable _parse(String body) {
+    final rows = decodeJsonList(body, Currency.tryParse);
+    final seen = <String>{};
+    for (final row in rows) {
+      if (!seen.add(row.code)) {
+        throw const DataFormatException('Takroriy valyuta kodi');
+      }
+    }
+    return RateTable(rows);
+  }
 }
 
 final ratesRepositoryProvider = Provider<RatesRepository>(

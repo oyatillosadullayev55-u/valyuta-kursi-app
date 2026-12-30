@@ -45,11 +45,12 @@ class Currency {
     }
     final nominal = int.tryParse('${json['Nominal']}') ?? 1;
     final name = '${json['CcyNm_UZ'] ?? ''}'.trim();
+    final diff = double.tryParse('${json['Diff']}');
     return Currency(
       code: code,
       name: name.isEmpty ? code : name,
       rate: rate,
-      diff: double.tryParse('${json['Diff']}') ?? 0,
+      diff: diff != null && diff.isFinite ? diff : 0,
       nominal: nominal > 0 ? nominal : 1,
       date: parseCbuDate('${json['Date'] ?? ''}'),
     );
@@ -63,6 +64,13 @@ class Currency {
     final month = int.tryParse(parts[1]);
     final year = int.tryParse(parts[2]);
     if (day == null || month == null || year == null) return null;
-    return DateTime(year, month, day);
+    if (year < 1 || year > 9999 || month < 1 || month > 12 ||
+        day < 1 || day > 31) {
+      return null;
+    }
+    final date = DateTime(year, month, day);
+    return date.day == day && date.month == month && date.year == year
+        ? date
+        : null;
   }
 }
