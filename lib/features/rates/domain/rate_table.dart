@@ -26,7 +26,13 @@ class RateTable {
   double? convert(double amount, String from, String to) {
     final fromRate = rateOf(from);
     final toRate = rateOf(to);
-    if (fromRate == null || toRate == null || toRate == 0) return null;
-    return amount * fromRate / toRate;
+    if (fromRate == null || toRate == null) return null;
+    if (!amount.isFinite || !fromRate.isFinite || !toRate.isFinite ||
+        fromRate <= 0 || toRate <= 0) {
+      return null;
+    }
+    if (from == to) return amount;
+    final result = amount * (fromRate / toRate);
+    return result.isFinite ? result : null;
   }
 }
