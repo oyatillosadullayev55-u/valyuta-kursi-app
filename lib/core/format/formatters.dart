@@ -45,3 +45,14 @@ String formatDateTime(DateTime d) =>
 
 String formatDayMonthTime(DateTime d) =>
     '${formatDayMonth(d)} ${_two(d.hour)}:${_two(d.minute)}';
+
+/// Preserve significant figures for small cross-rates.
+String formatQuote(double? value) {
+  if (value == null || !value.isFinite) return '—';
+  final magnitude = value.abs();
+  if (magnitude >= 1e21 || (magnitude > 0 && magnitude < 1e-8)) {
+    return value.toStringAsExponential(5);
+  }
+  if (magnitude > 0 && magnitude < 0.01) return formatPlain(value);
+  return formatNumber(value);
+}
