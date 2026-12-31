@@ -61,7 +61,7 @@ class _ConverterPageState extends ConsumerState<ConverterPage> {
         table: table,
         selected: selected,
       );
-      if (code != null) apply(code);
+      if (mounted && code != null) apply(code);
     }
 
     final pair = ref.read(converterPairProvider.notifier);
@@ -76,11 +76,21 @@ class _ConverterPageState extends ConsumerState<ConverterPage> {
             keyboardType: const TextInputType.numberWithOptions(decimal: true),
             inputFormatters: const [AmountInputFormatter()],
             style: context.texts.headlineSmall,
-            decoration: InputDecoration(labelText: 'Miqdor', suffixText: from),
+            decoration: InputDecoration(
+              labelText: 'Miqdor',
+              prefixIcon: const Icon(Icons.calculate_outlined),
+              suffixText: from,
+              suffixIcon: IconButton(
+                tooltip: 'Miqdorni tozalash',
+                icon: const Icon(Icons.clear),
+                onPressed: _amount.clear,
+              ),
+            ),
           ),
           const SizedBox(height: 10),
           Wrap(
             spacing: 8,
+            runSpacing: 4,
             children: [
               for (final value in _quickAmounts)
                 ActionChip(
@@ -126,7 +136,10 @@ class _ConverterPageState extends ConsumerState<ConverterPage> {
           ListenableBuilder(
             listenable: _amount,
             builder: (context, _) {
-              final amount = parseAmount(_amount.text) ?? 0;
+              final amount = parseAmount(_amount.text);
+              if (amount == null) {
+                return const Text('Hisoblash uchun miqdor kiriting');
+              }
               return Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
@@ -151,7 +164,7 @@ class _ConverterPageState extends ConsumerState<ConverterPage> {
                         style: const TextStyle(fontWeight: FontWeight.bold),
                       ),
                       trailing: Text(
-                        formatNumber(table.convert(amount, from, code) ?? 0),
+                        formatQuote(table.convert(amount, from, code)),
                         style: context.texts.titleMedium,
                       ),
                     ),
@@ -185,23 +198,37 @@ class _ResultCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final converted = table.convert(amount, from, to) ?? 0;
-    final result = formatNumber(converted);
-    final unit = formatNumber(table.convert(1, from, to) ?? 0);
+    final converted = table.convert(amount, from, to);
+    if (converted == null) {
+      return const Text('Natijani hisoblab bo‘lmadi. Miqdorni tekshiring.');
+    }
+    final result = formatQuote(converted);
+    final unit = formatQuote(table.convert(1, from, to));
+    final date = table.effectiveDate;
     final onPrimary = context.colors.onPrimary;
 
     return HeroCard(
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text('${formatPlain(amount)} $from ='),
+          Wrap(
+            spacing: 12,
+            runSpacing: 6,
+            crossAxisAlignment: WrapCrossAlignment.center,
+            children: [
+              Text('${formatPlain(amount)} $from ='),
+              if (date != null)
+                Text('MB kursi · ${formatDate(date)}',
+                    style: context.texts.bodySmall?.copyWith(color: onPrimary)),
+            ],
+          ),
           const SizedBox(height: 6),
           FittedBox(
             fit: BoxFit.scaleDown,
             alignment: Alignment.centerLeft,
             child: AnimatedNumber(
               value: converted,
-              format: (v) => '${formatNumber(v)} $to',
+              format: (v) => '${formatQuote(v)} $to',
               duration: Motion.medium,
               style: context.texts.headlineLarge?.copyWith(
                 color: onPrimary,
